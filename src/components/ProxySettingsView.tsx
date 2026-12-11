@@ -21,9 +21,30 @@ export const ProxySettingsView: React.FC<ProxySettingsViewProps> = ({
   const [isTesting, setIsTesting] = useState(false);
 
   const handleCopyWorker = async () => {
-    await navigator.clipboard.writeText(CLOUDFLARE_WORKER_TEMPLATE);
-    setCopiedWorker(true);
-    window.setTimeout(() => setCopiedWorker(false), 2000);
+    try {
+      await navigator.clipboard.writeText(CLOUDFLARE_WORKER_TEMPLATE);
+      setCopiedWorker(true);
+      window.setTimeout(() => setCopiedWorker(false), 2000);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = CLOUDFLARE_WORKER_TEMPLATE;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        setCopiedWorker(true);
+        window.setTimeout(() => setCopiedWorker(false), 2000);
+      } catch {
+        setTestResult({
+          ok: false,
+          message: '浏览器限制自动复制，请直接选中下方代码块复制。',
+        });
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
   };
 
   const handleTestConnection = async () => {

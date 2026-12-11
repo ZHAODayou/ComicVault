@@ -512,8 +512,13 @@ export default function App() {
       currentIssueLabel: `准备队列（防爬虫间隔 ${proxyConfig.minDelayMs}–${proxyConfig.maxDelayMs}ms）...`,
     });
 
-    // Mark selected issues as queued
+    // Mark selected issues as queued and uncheck previously parsed issues outside this batch
     const targetIdSet = new Set(targets.map((t) => t.comicId));
+    setVariants((prev) =>
+      prev.map((v) =>
+        targetIdSet.has(v.comicId) ? v : { ...v, checkedForDownload: false }
+      )
+    );
     setSeries((prev) =>
       prev
         ? {
@@ -688,7 +693,12 @@ export default function App() {
       if (fallbackCacheCount > 0 && failedCount === 0) {
         showToast(
           'success',
-          `已从导入的系列源码中直接提取出 ${fallbackCacheCount} 期封面与变体（未配置自建 Worker 时优先使用本地缓存）`
+          `已从导入的系列源码中直接提取出 ${fallbackCacheCount} 期封面与变体（打包队列已仅保留本次解析期号）`
+        );
+      } else if (completedCount > 0 && failedCount === 0) {
+        showToast(
+          'success',
+          `已完成 ${completedCount} 期解析，打包队列已仅勾选本次解析期号的未下载封面`
         );
       } else if (failedCount > 0) {
         showToast(
@@ -746,6 +756,11 @@ export default function App() {
     [variants]
   );
 
+  const selectedIssueIds = useMemo(
+    () => (series ? series.issues.filter((i) => i.selected).map((i) => i.comicId) : []),
+    [series]
+  );
+
   const handleStartZip = async () => {
     if (readyVariants.length === 0) return;
     setActiveTab('workbench');
@@ -769,7 +784,11 @@ export default function App() {
         ) {
           pushHistoryToGitHub(githubSyncConfig, nextHistory)
             .then((res) => {
-              setGithubSyncConfig((prev) => ({ ...prev, lastSyncedAt: res.syncedAt }));
+              setGithubSyncConfig((prev) => ({
+                ...prev,
+                ...(res.createdGistId ? { gistId: res.createdGistId } : {}),
+                lastSyncedAt: res.syncedAt,
+              }));
               showToast(
                 'success',
                 `ZIP 下载完成，并已将 ${result.historyEntries.length} 条新记录同步至 GitHub`
@@ -914,6 +933,7 @@ export default function App() {
 
             <CoverGallery
               variants={variants}
+              selectedIssueIds={selectedIssueIds}
               onToggleVariant={handleToggleVariant}
               onBulkCheckVariants={handleBulkCheckVariants}
               onUpdateFileName={handleUpdateFileName}

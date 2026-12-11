@@ -2,7 +2,11 @@ export type CoverCategory =
   | 'main'
   | 'open_order'
   | 'incentive'
-  | 'retailer_exclusive';
+  | 'retailer_exclusive'
+  | 'reprint'
+  | 'event_exclusive'
+  | 'miscellaneous'
+  | 'blind_bag';
 
 export type IssueParseStatus =
   | 'idle'

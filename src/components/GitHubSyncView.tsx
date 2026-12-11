@@ -45,10 +45,16 @@ export const GitHubSyncView: React.FC<GitHubSyncViewProps> = ({
     setFeedback(null);
     try {
       const result = await pushHistoryToGitHub(config, localHistory);
-      onChangeConfig({ ...config, lastSyncedAt: result.syncedAt });
+      onChangeConfig({
+        ...config,
+        ...(result.createdGistId ? { gistId: result.createdGistId } : {}),
+        lastSyncedAt: result.syncedAt,
+      });
       setFeedback({
         ok: true,
-        text: `提交成功：已将 ${result.count} 条去重记录同步至您的 GitHub。`,
+        text: result.createdGistId
+          ? `提交成功：已自动创建私有 Gist（${result.createdGistId}）并同步 ${result.count} 条记录。`
+          : `提交成功：已将 ${result.count} 条去重记录同步至您的 GitHub。`,
       });
     } catch (err) {
       setFeedback({
@@ -178,12 +184,14 @@ export const GitHubSyncView: React.FC<GitHubSyncViewProps> = ({
             </div>
           ) : (
             <div>
-              <label className="block text-xs font-medium text-zinc-400">Gist ID</label>
+              <label className="block text-xs font-medium text-zinc-400">
+                Gist ID（支持直接粘贴网址，或留空点推送自动新建）
+              </label>
               <input
                 type="text"
                 value={config.gistId}
                 onChange={(e) => onChangeConfig({ ...config, gistId: e.target.value })}
-                placeholder="例如：a1b2c3d4e5f6..."
+                placeholder="例如：a1b2c3d4e5f6...（留空则自动新建私有 Gist）"
                 className="mt-1.5 w-full rounded-lg border border-white/[0.1] bg-[#090A0F] px-3.5 py-2 font-mono text-xs text-zinc-100 focus:border-amber-500 focus:outline-none"
               />
             </div>
@@ -248,7 +256,7 @@ export const GitHubSyncView: React.FC<GitHubSyncViewProps> = ({
           </div>
 
           <div className="mt-6 border-t border-white/[0.06] pt-4 text-[11px] leading-relaxed text-zinc-500">
-            权限提示：如同步到仓库，请为 Fine-grained PAT 授予该仓库的 <code className="font-mono text-zinc-300">Contents: Read and write</code> 权限；如同步到 Gist，仅需勾选经典 Token 的 <code className="font-mono text-zinc-300">gist</code> 权限。Token 仅保存在浏览器 <code className="font-mono text-zinc-300">localStorage</code>，绝不会上传至任何第三方服务。
+            权限提示：如同步到仓库，请为 Fine-grained PAT 授予该仓库的 <code className="font-mono text-zinc-300">Contents: Read and write</code> 权限；如同步到 Gist，需使用经典 Token 勾选 <code className="font-mono text-zinc-300">gist</code>（或 Fine-grained Token 的 <code className="font-mono text-zinc-300">Account → Gists: Read and write</code>）。Token 仅保存在浏览器 <code className="font-mono text-zinc-300">localStorage</code>，绝不会上传至任何第三方服务。
           </div>
         </div>
       </div>

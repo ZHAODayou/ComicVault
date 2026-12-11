@@ -492,6 +492,12 @@ export function parseSeriesHtml(rawHtml: string, sourceUrl = ''): SeriesInfo {
 
 function classifyHeadingCategory(headingText: string): CoverCategory | null {
   const lower = headingText.toLowerCase();
+  if (lower.includes('blind bag') || lower.includes('blind box')) return 'blind_bag';
+  if (lower.includes('reprint') || lower.includes('printing') || lower.includes('facsimile') || lower.includes('misprint')) {
+    return 'reprint';
+  }
+  if (lower.includes('event exclusive') || lower.includes('convention')) return 'event_exclusive';
+  if (lower.includes('miscellaneous') || lower.includes('misc cover')) return 'miscellaneous';
   if (lower.includes('open order')) return 'open_order';
   if (lower.includes('incentive') || lower.includes('ratio')) return 'incentive';
   if (lower.includes('retailer') || lower.includes('exclusive') || lower.includes('store')) {
@@ -499,6 +505,37 @@ function classifyHeadingCategory(headingText: string): CoverCategory | null {
   }
   if (lower.includes('variant') || lower.includes('alternate cover')) return 'open_order';
   return null;
+}
+
+function classifyByTitleHeuristics(rawTitle: string, basePrefix = ''): CoverCategory {
+  const lower = rawTitle.toLowerCase();
+  if (/\b(blind\s*bag|blind\s*box)\b/i.test(lower)) return 'blind_bag';
+  if (/\b(reprint|facsimile|misprint)\b|\b(?:2nd|3rd|4th|5th|6th|7th|8th|9th|\d+th)\s+printing\b/i.test(lower)) {
+    return 'reprint';
+  }
+  if (/\b1:\d+\b|incentive|ratio/i.test(lower)) return 'incentive';
+  if (
+    /\b(sdcc|nycc|c2e2|eccc|wondercon|megacon|fan\s*expo|comic[\s-]*con|convention|event\s*exclusive)\b/i.test(lower)
+  ) {
+    return 'event_exclusive';
+  }
+  if (/\b(miscellaneous|misc\.?\s*cover|ashcan|membership\s*box)\b/i.test(lower)) {
+    return 'miscellaneous';
+  }
+
+  const suffix =
+    basePrefix && rawTitle.slice(0, basePrefix.length).toLowerCase() === basePrefix.toLowerCase()
+      ? rawTitle.slice(basePrefix.length).trim()
+      : rawTitle;
+  const suffixLower = suffix.toLowerCase();
+
+  if (/^cover\s+[b-z]\b/i.test(suffix) && !/exclusive|virgin|retailer/.test(suffixLower)) {
+    return 'open_order';
+  }
+  if (/exclusive|virgin|comics|collectibles|books|den|mint|shop|store/.test(suffixLower) || (basePrefix && !/^cover\b/i.test(suffix))) {
+    return 'retailer_exclusive';
+  }
+  return 'open_order';
 }
 
 function inferCategoryFromContext(el: Element, fallbackTitle: string): CoverCategory {
@@ -509,6 +546,10 @@ function inferCategoryFromContext(el: Element, fallbackTitle: string): CoverCate
     const cls = (current.className || '').toString().toLowerCase();
     const id = (current.id || '').toLowerCase();
     const combined = `${cls} ${id}`;
+    if (combined.includes('blind-bag') || combined.includes('blind_bag')) return 'blind_bag';
+    if (combined.includes('reprint')) return 'reprint';
+    if (combined.includes('event-exclusive') || combined.includes('event_exclusive')) return 'event_exclusive';
+    if (combined.includes('misc')) return 'miscellaneous';
     if (combined.includes('retailer') || combined.includes('exclusive')) return 'retailer_exclusive';
     if (combined.includes('incentive')) return 'incentive';
     if (combined.includes('open-order') || combined.includes('open_order')) return 'open_order';
@@ -533,32 +574,11 @@ function inferCategoryFromContext(el: Element, fallbackTitle: string): CoverCate
     current = current.parentElement;
   }
 
-  // Text heuristics fallback
-  const lowerTitle = fallbackTitle.toLowerCase();
-  if (/\b1:\d+\b|incentive/.test(lowerTitle)) return 'incentive';
-  if (lowerTitle.includes('exclusive') || lowerTitle.includes('616 comics') || lowerTitle.includes('virgin')) {
-    return 'retailer_exclusive';
-  }
-  return 'open_order';
+  return classifyByTitleHeuristics(fallbackTitle);
 }
 
 function classifyEmbeddedVariant(rawTitle: string, basePrefix: string): CoverCategory {
-  const lower = rawTitle.toLowerCase();
-  if (/\b1:\d+\b|incentive|ratio/.test(lower)) return 'incentive';
-
-  const suffix =
-    rawTitle.slice(0, basePrefix.length).toLowerCase() === basePrefix.toLowerCase()
-      ? rawTitle.slice(basePrefix.length).trim()
-      : rawTitle;
-  const suffixLower = suffix.toLowerCase();
-
-  if (/^cover\s+[b-z]\b/i.test(suffix) && !/exclusive|virgin|retailer/.test(suffixLower)) {
-    return 'open_order';
-  }
-  if (/exclusive|virgin/.test(suffixLower) || !/^cover\b/i.test(suffix)) {
-    return 'retailer_exclusive';
-  }
-  return 'open_order';
+  return classifyByTitleHeuristics(rawTitle, basePrefix);
 }
 
 /**
@@ -709,8 +729,9 @@ export function parseIssueHtml(
   // 2) Scan all variant cover links (?variant=...) across Open Order / Incentive / Retailer Exclusives
   // Walk headings + containers in DOM order so section headings propagate cleanly
   let activeSectionCategory: CoverCategory | null = null;
-  const walker = doc.createTreeWalker(doc.body || doc.documentElement, NodeFilter.SHOW_ELEMENT);
-  let node = walker.nextNode() as Element | null;
+  const walkRoot = doc.body || doc.documentElement;
+  const walker = walkRoot ? doc.createTreeWalker(walkRoot, NodeFilter.SHOW_ELEMENT) : null;
+  let node = walker ? (walker.nextNode() as Element | null) : null;
 
   while (node) {
     if (/^H[1-5]$/.test(node.tagName) || node.classList.contains('section-header') || node.classList.contains('header')) {
@@ -781,7 +802,7 @@ export function parseIssueHtml(
         }
       }
     }
-    node = walker.nextNode() as Element | null;
+    node = walker ? (walker.nextNode() as Element | null) : null;
   }
 
   return ensureUniqueFilenames(Array.from(variantsMap.values()));

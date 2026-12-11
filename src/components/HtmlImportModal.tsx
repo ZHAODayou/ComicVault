@@ -19,7 +19,7 @@ interface HtmlImportModalProps {
 }
 
 const CONSOLE_COPY_SNIPPET =
-  `(async()=>{const v=document.querySelector('#filter-options-formats-list-series li.filter-options-formats[data-id="2"]');if(v&&!v.classList.contains('selected')){v.click();await new Promise(r=>setTimeout(r,2000));}let p=0,s=0;for(let i=0;i<60;i++){window.scrollTo(0,document.body.scrollHeight);await new Promise(r=>setTimeout(r,1100));const c=document.querySelectorAll('#comic-list-issues li.issue').length;document.title='已加载 '+c+' 条';if(c===p){if(++s>=3)break;}else{p=c;s=0;}}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([document.documentElement.outerHTML],{type:'text/html'}));a.download='locg-series-full.html';a.click();})()`;
+  `(async()=>{const v=document.querySelector('#filter-options-formats-list-series li.filter-options-formats[data-id="2"]');if(v&&!v.classList.contains('selected')){v.click();await new Promise(r=>setTimeout(r,2000));}const sub=document.querySelectorAll('#filter-options-formats-list-series #filters-variant-types li.filter-options-facet:not(.selected)');if(sub.length){sub.forEach(x=>x.click());await new Promise(r=>setTimeout(r,2000));}let p=0,s=0;for(let i=0;i<60;i++){window.scrollTo(0,document.body.scrollHeight);await new Promise(r=>setTimeout(r,1100));const c=document.querySelectorAll('#comic-list-issues li.issue').length;document.title='已加载 '+c+' 条';if(c===p){if(++s>=3)break;}else{p=c;s=0;}}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([document.documentElement.outerHTML],{type:'text/html'}));a.download='locg-series-full.html';a.click();})()`;
 
 export const HtmlImportModal: React.FC<HtmlImportModalProps> = ({
   isOpen,
@@ -62,9 +62,27 @@ export const HtmlImportModal: React.FC<HtmlImportModalProps> = ({
   };
 
   const handleCopySnippet = async () => {
-    await navigator.clipboard.writeText(CONSOLE_COPY_SNIPPET);
-    setCopiedSnippet(true);
-    window.setTimeout(() => setCopiedSnippet(false), 2000);
+    try {
+      await navigator.clipboard.writeText(CONSOLE_COPY_SNIPPET);
+      setCopiedSnippet(true);
+      window.setTimeout(() => setCopiedSnippet(false), 2000);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = CONSOLE_COPY_SNIPPET;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        setCopiedSnippet(true);
+        window.setTimeout(() => setCopiedSnippet(false), 2000);
+      } catch {
+        setError('当前浏览器限制自动写入剪贴板，请直接手动复制脚本。');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {

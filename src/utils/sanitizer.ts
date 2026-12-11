@@ -7,6 +7,10 @@ export const CATEGORY_LABELS: Record<CoverCategory, string> = {
   open_order: 'Open Order',
   incentive: 'Incentive',
   retailer_exclusive: 'Retailer Exclusives',
+  reprint: 'Reprints',
+  event_exclusive: 'Event Exclusives',
+  miscellaneous: 'Miscellaneous Covers',
+  blind_bag: 'Blind Bag Outcomes',
 };
 
 /**

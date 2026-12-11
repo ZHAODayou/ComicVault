@@ -16,6 +16,7 @@ import { getImageExtension } from '../utils/sanitizer';
 
 interface CoverGalleryProps {
   variants: CoverVariant[];
+  selectedIssueIds?: string[];
   onToggleVariant: (uniqueKey: string) => void;
   onBulkCheckVariants: (keys: string[], checked: boolean) => void;
   onUpdateFileName: (uniqueKey: string, newName: string) => void;
@@ -30,10 +31,15 @@ const CATEGORY_TABS: Array<{ id: 'all' | CoverCategory; label: string }> = [
   { id: 'open_order', label: 'Open Order' },
   { id: 'incentive', label: 'Incentive' },
   { id: 'retailer_exclusive', label: 'Retailer Exclusives' },
+  { id: 'reprint', label: 'Reprints' },
+  { id: 'event_exclusive', label: 'Event Exclusives' },
+  { id: 'miscellaneous', label: 'Miscellaneous Covers' },
+  { id: 'blind_bag', label: 'Blind Bag Outcomes' },
 ];
 
 export const CoverGallery: React.FC<CoverGalleryProps> = ({
   variants,
+  selectedIssueIds = [],
   onToggleVariant,
   onBulkCheckVariants,
   onUpdateFileName,
@@ -43,31 +49,43 @@ export const CoverGallery: React.FC<CoverGalleryProps> = ({
 }) => {
   const [activeCategory, setActiveCategory] = useState<'all' | CoverCategory>('all');
   const [hideDownloaded, setHideDownloaded] = useState(false);
+  const [onlySelectedIssues, setOnlySelectedIssues] = useState(false);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [editingDraft, setEditingDraft] = useState('');
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
 
+  const selectedIssueIdSet = useMemo(() => new Set(selectedIssueIds), [selectedIssueIds]);
+
+  const scopedVariants = useMemo(() => {
+    if (!onlySelectedIssues || selectedIssueIdSet.size === 0) return variants;
+    return variants.filter((v) => selectedIssueIdSet.has(v.comicId));
+  }, [variants, onlySelectedIssues, selectedIssueIdSet]);
+
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {
-      all: variants.length,
+      all: scopedVariants.length,
       main: 0,
       open_order: 0,
       incentive: 0,
       retailer_exclusive: 0,
+      reprint: 0,
+      event_exclusive: 0,
+      miscellaneous: 0,
+      blind_bag: 0,
     };
-    for (const v of variants) {
+    for (const v of scopedVariants) {
       counts[v.category] = (counts[v.category] || 0) + 1;
     }
     return counts;
-  }, [variants]);
+  }, [scopedVariants]);
 
   const filteredVariants = useMemo(() => {
-    return variants.filter((v) => {
+    return scopedVariants.filter((v) => {
       if (activeCategory !== 'all' && v.category !== activeCategory) return false;
       if (hideDownloaded && v.alreadyDownloaded) return false;
       return true;
     });
-  }, [variants, activeCategory, hideDownloaded]);
+  }, [scopedVariants, activeCategory, hideDownloaded]);
 
   const stats = useMemo(() => {
     let selected = 0;
@@ -118,6 +136,22 @@ export const CoverGallery: React.FC<CoverGalleryProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          {selectedIssueIdSet.size > 0 && (
+            <button
+              type="button"
+              onClick={() => setOnlySelectedIssues((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                onlySelectedIssues
+                  ? 'border-amber-500/50 bg-amber-500/15 text-amber-300'
+                  : 'border-white/[0.1] bg-[#1A1D28] text-zinc-200 hover:border-amber-500/40'
+              }`}
+            >
+              {onlySelectedIssues
+                ? `仅显示当前所选期 (${selectedIssueIdSet.size})`
+                : `仅看当前所选期 (${selectedIssueIdSet.size})`}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setHideDownloaded((prev) => !prev)}
@@ -186,7 +220,7 @@ export const CoverGallery: React.FC<CoverGalleryProps> = ({
 
       {/* Category Filter Tabs & Bulk Check */}
       <div className="mt-4 flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
-        <div className="flex items-center gap-1 overflow-x-auto rounded-lg bg-[#090A0F] p-1">
+        <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#090A0F] p-1">
           {CATEGORY_TABS.map((tab) => {
             const isActive = activeCategory === tab.id;
             return (
