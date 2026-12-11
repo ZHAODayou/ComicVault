@@ -1,0 +1,6 @@
+{
+  "name": "ComicVault 漫画封面档案馆",
+  "description": "可部署于 GitHub Pages 的 League of Comic Geeks 漫画变体封面批量解析、增量去重与 ZIP 打包下载工具。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

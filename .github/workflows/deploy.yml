@@ -1,0 +1,64 @@
+name: Deploy ComicVault to GitHub Pages
+
+on:
+  push:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Locate project root
+        id: locate
+        run: |
+          PKG=$(find . -maxdepth 3 -name "package.json" -not -path "./node_modules/*" | head -n 1)
+          if [ -z "$PKG" ]; then
+            echo "::error::未在仓库根目录或子目录中找到 package.json，请确认已上传全部项目文件。"
+            exit 1
+          fi
+          APP_DIR=$(dirname "$PKG")
+          echo "app_dir=$APP_DIR" >> "$GITHUB_OUTPUT"
+      - name: Install dependencies
+        working-directory: ${{ steps.locate.outputs.app_dir }}
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+      - name: Build static site
+        working-directory: ${{ steps.locate.outputs.app_dir }}
+        run: npm run build
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "${{ steps.locate.outputs.app_dir }}/dist"
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
