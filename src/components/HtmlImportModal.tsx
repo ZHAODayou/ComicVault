@@ -19,7 +19,7 @@ interface HtmlImportModalProps {
 }
 
 const CONSOLE_COPY_SNIPPET =
-  `(async()=>{let p=0,s=0;for(let i=0;i<60;i++){window.scrollTo(0,document.body.scrollHeight);await new Promise(r=>setTimeout(r,1100));const c=document.querySelectorAll('#comic-list-issues li.issue').length;document.title='已加载 '+c+' 条';if(c===p){if(++s>=3)break;}else{p=c;s=0;}}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([document.documentElement.outerHTML],{type:'text/html'}));a.download='locg-series-full.html';a.click();})()`;
+  `(async()=>{const v=document.querySelector('#filter-options-formats-list-series li.filter-options-formats[data-id="2"]');if(v&&!v.classList.contains('selected')){v.click();await new Promise(r=>setTimeout(r,2000));}let p=0,s=0;for(let i=0;i<60;i++){window.scrollTo(0,document.body.scrollHeight);await new Promise(r=>setTimeout(r,1100));const c=document.querySelectorAll('#comic-list-issues li.issue').length;document.title='已加载 '+c+' 条';if(c===p){if(++s>=3)break;}else{p=c;s=0;}}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([document.documentElement.outerHTML],{type:'text/html'}));a.download='locg-series-full.html';a.click();})()`;
 
 export const HtmlImportModal: React.FC<HtmlImportModalProps> = ({
   isOpen,

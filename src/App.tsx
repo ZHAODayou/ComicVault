@@ -563,7 +563,7 @@ export default function App() {
           let extracted: CoverVariant[] | null = null;
           let resolvedSource: 'network' | 'series_cache' = 'network';
 
-          if (!hasCustomWorker && skipPublicPoolNetwork && issue.embeddedVariants?.length) {
+          if (!hasCustomWorker && (skipPublicPoolNetwork || issue.embeddedVariants?.length) && issue.embeddedVariants?.length) {
             extracted = issue.embeddedVariants;
             resolvedSource = 'series_cache';
             fallbackCacheCount++;
@@ -687,8 +687,8 @@ export default function App() {
 
       if (fallbackCacheCount > 0 && failedCount === 0) {
         showToast(
-          'info',
-          `代理节点被目标站拦截，已自动从导入的系列源码中提取出 ${fallbackCacheCount} 期封面与变体`
+          'success',
+          `已从导入的系列源码中直接提取出 ${fallbackCacheCount} 期封面与变体（未配置自建 Worker 时优先使用本地缓存）`
         );
       } else if (failedCount > 0) {
         showToast(

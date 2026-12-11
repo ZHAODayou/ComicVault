@@ -402,9 +402,10 @@ export function parseSeriesHtml(rawHtml: string, sourceUrl = ''): SeriesInfo {
 
   // Attach embeddedVariants (Main Cover + pre-extracted variants) when variants were included in series HTML
   const cleanSeriesNameForEmbed = sanitizeFileName(seriesName) || 'Comics';
+  const hasVariantsInSeriesHtml = hasVariantsFilterSelected || embeddedVariantsByParent.size > 0;
   for (const [comicId, issue] of issueMap.entries()) {
     const subVariants = embeddedVariantsByParent.get(comicId) || [];
-    if (subVariants.length > 0 || hasVariantsFilterSelected) {
+    if (subVariants.length > 0 || hasVariantsInSeriesHtml) {
       const basePrefix = `${cleanSeriesNameForEmbed} #${issue.issueNumber}`;
       const mainLarge = upgradeToLargeCoverUrl(issue.thumbUrl, comicId);
       const mainCover: CoverVariant = {

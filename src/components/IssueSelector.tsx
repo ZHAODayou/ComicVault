@@ -91,6 +91,10 @@ export const IssueSelector: React.FC<IssueSelectorProps> = ({
     () => filteredIssues.filter((i) => (archivedCountsByComicId[i.comicId] || 0) > 0).map((i) => i.comicId),
     [filteredIssues, archivedCountsByComicId]
   );
+  const missingEmbedCount = useMemo(
+    () => series.issues.filter((i) => !i.embeddedVariants?.length && i.parseStatus !== 'done').length,
+    [series.issues]
+  );
 
   return (
     <section className="rounded-xl border border-white/[0.08] bg-[#12141C] p-6">
@@ -170,7 +174,7 @@ export const IssueSelector: React.FC<IssueSelectorProps> = ({
                 : `当前已解析 ${series.issues.length} / ${series.expectedTotal} 期正刊：目标网站首屏混合了大量变体封面导致早期正刊尚未加载。`}
             </p>
             <p className="text-zinc-400">
-              您可以先尝试通过代理直接拉取剩余正刊，或按提示在正常网页取消勾选「Variants & Reprints」后另存完整 HTML 导入。
+              您可以先尝试通过代理直接拉取剩余正刊，或按提示在正常网页保持勾选「Variants &amp; Reprints」后用导出脚本另存完整 HTML 导入。
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -198,6 +202,23 @@ export const IssueSelector: React.FC<IssueSelectorProps> = ({
               导入完整网页源码
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Missing embedded variants warning when series HTML was exported with Variants unchecked */}
+      {missingEmbedCount > 0 && !(series.expectedTotal && series.issues.length < series.expectedTotal) && (
+        <div className="mt-4 flex flex-col justify-between gap-3 rounded-lg border border-white/[0.1] bg-[#090A0F]/80 p-3.5 text-xs md:flex-row md:items-center">
+          <p className="text-zinc-300">
+            提示：有 <span className="font-mono font-semibold text-amber-400 tabular-nums">{missingEmbedCount}</span> 期当前未携带变体缓存（可能原网页导出时未勾选 <code className="font-mono text-zinc-200">Variants &amp; Reprints</code>）；若公共代理被 Cloudflare 拦截，请重新勾选变体后用导出脚本生成完整 HTML 导入，或对单期点击「贴入源码」。
+          </p>
+          <button
+            type="button"
+            onClick={onOpenSeriesHtmlImport}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 font-medium text-amber-300 hover:bg-amber-500/20 whitespace-nowrap"
+          >
+            <Code2 className="h-3.5 w-3.5" />
+            重新导入完整源码
+          </button>
         </div>
       )}
 
